@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Bell, Plus, Trash2, Volume2, CheckCircle2, AlertTriangle, Send } from "lucide-react";
+import { Bell, Plus, Trash2, Volume2, CheckCircle2, AlertTriangle, Send, Music } from "lucide-react";
 import { AppState, ReminderItem } from "@/types/app";
+import { playNotificationSound, SOUND_OPTIONS, SoundOptionId } from "@/lib/soundPlayer";
 
 interface RemindersModuleProps {
   state?: AppState;
@@ -23,6 +24,8 @@ export default function RemindersModule({ state, updateState }: RemindersModuleP
   const [permission, setPermission] = useState<string>("default");
   const [swReady, setSwReady] = useState(false);
   const [statusBanner, setStatusBanner] = useState("");
+
+  const selectedSound = (state?.notificationSound as SoundOptionId) || "chime";
 
   const reminders = state?.reminders && state.reminders.length > 0
     ? state.reminders
@@ -50,6 +53,16 @@ export default function RemindersModule({ state, updateState }: RemindersModuleP
     }
   };
 
+  const handleSelectSound = (soundId: SoundOptionId) => {
+    playNotificationSound(soundId);
+    if (state && updateState) {
+      updateState({
+        ...state,
+        notificationSound: soundId,
+      });
+    }
+  };
+
   const requestNotificationPermission = async () => {
     if (typeof window === "undefined" || !("Notification" in window)) {
       setStatusBanner("Bu tarayıcı sistem bildirimlerini desteklemiyor.");
@@ -60,33 +73,13 @@ export default function RemindersModule({ state, updateState }: RemindersModuleP
     if (result === "granted") {
       sendSystemNotification(
         "Bildirimler Aktif! 🌸",
-        "Artık hatırlatıcı saati geldiğinde telefonunuza sistem bildirimi gönderilecek."
+        "Artık hatırlatıcı saati geldiğinde seçtiğiniz sesle bildirim gönderilecek."
       );
     }
   };
 
-  const playGentleChime = () => {
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5 yumuşak nota
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.25); // A5
-      gain.gain.setValueAtTime(0.15, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.8);
-    } catch {
-      // Ses izni engellenirse sessiz devam et
-    }
-  };
-
   const sendSystemNotification = async (notifTitle: string, notifBody: string) => {
-    playGentleChime();
+    playNotificationSound(selectedSound);
     setStatusBanner(`🔔 ${notifTitle}: ${notifBody}`);
 
     if (typeof window === "undefined" || !("Notification" in window)) return;
@@ -103,9 +96,7 @@ export default function RemindersModule({ state, updateState }: RemindersModuleP
         });
         return;
       }
-    } catch {
-      // Service worker başarısız olursa standart bildirime düş
-    }
+    } catch {}
 
     new Notification(notifTitle, { body: notifBody });
   };
@@ -144,8 +135,46 @@ export default function RemindersModule({ state, updateState }: RemindersModuleP
         <div>
           <h2 className="text-base font-bold">Akıllı Hatırlatıcı Sistemi</h2>
           <p className="text-xs text-stone-600 mt-0.5">
-            Bulut senkronizasyonlu, sesli ve sistem bildirimli rutin takibi.
+            Bulut senkronizasyonlu, özelleştirilebilir sesli rutin takibi.
           </p>
+        </div>
+      </div>
+
+      {/* Bildirim Sesi Seçimi */}
+      <div className="p-4 rounded-3xl bg-white border border-brand-beige shadow-soft space-y-2.5">
+        <div className="flex items-center gap-2">
+          <Music className="w-4 h-4 text-brand-pinkDark" />
+          <h3 className="text-sm font-bold">Bildirim Sesi Seçin</h3>
+        </div>
+        <p className="text-[11px] text-stone-500">
+          Dokunduğunuzda sesi önizleyebilir ve otomatik olarak kaydedebilirsiniz:
+        </p>
+        <div className="grid grid-cols-1 gap-2">
+          {SOUND_OPTIONS.map((opt) => {
+            const isSelected = selectedSound === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleSelectSound(opt.id)}
+                className={`p-3 rounded-2xl border text-left text-xs font-bold flex items-center justify-between transition ${
+                  isSelected
+                    ? "bg-brand-pink/60 border-brand-pinkDark text-brand-pinkDark shadow-sm"
+                    : "bg-brand-cream border-stone-200 text-stone-700 hover:opacity-90"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <span className="text-base">{opt.emoji}</span>
+                  <span>{opt.label}</span>
+                </span>
+                {isSelected && (
+                  <span className="px-2 py-0.5 rounded-full bg-brand-pinkDark text-white text-[10px]">
+                    Seçili
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -169,7 +198,7 @@ export default function RemindersModule({ state, updateState }: RemindersModuleP
             onClick={() =>
               sendSystemNotification(
                 "Test Hatırlatıcısı 🌸",
-                "Anne & Bebek bildirim ve ses sistemi sorunsuz çalışıyor!"
+                "Seçtiğiniz bildirim sesi ve uyarı sistemi aktif!"
               )
             }
             className="px-3 py-1.5 rounded-xl bg-brand-blue text-brand-blueDark text-xs font-bold flex items-center gap-1 hover:opacity-90 active:scale-95 transition"
