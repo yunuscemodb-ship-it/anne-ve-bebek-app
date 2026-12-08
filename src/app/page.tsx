@@ -19,6 +19,8 @@ import {
 import AuthScreen from "@/components/AuthScreen";
 import BabyModule from "@/components/BabyModule";
 import MotherModule from "@/components/MotherModule";
+import RemindersModule from "@/components/RemindersModule";
+import ReportsModule from "@/components/ReportsModule";
 import { AppState, BabyProfile, MotherProfile } from "@/types/app";
 
 const STORAGE_KEY = "anne_bebek_app_v1";
@@ -68,6 +70,12 @@ export default function DashboardPage() {
   const updateState = (newState: AppState) => {
     setState(newState);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newState));
+  };
+
+  const resetAllData = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem("anne_bebek_reminders_v1");
+    window.location.reload();
   };
 
   if (!state) return null;
@@ -365,15 +373,10 @@ export default function DashboardPage() {
           <MotherModule state={state} daysPostpartum={daysOld + 1} updateState={updateState} />
         )}
 
-        {(activeTab === "reminders" || activeTab === "reports") && (
-          <div className="bg-white p-6 rounded-3xl border border-brand-beige text-center space-y-2">
-            <p className="text-sm font-bold text-brand-pinkDark">
-              {activeTab === "reminders" ? "Akıllı Hatırlatıcılar" : "Haftalık & Aylık Raporlar"}
-            </p>
-            <p className="text-xs text-stone-500">
-              Bir sonraki adımda bu sekmeyi ve canlı yayın (Vercel) kurulumunu tamamlayacağız.
-            </p>
-          </div>
+        {activeTab === "reminders" && <RemindersModule />}
+
+        {activeTab === "reports" && activeBaby && (
+          <ReportsModule state={state} activeBaby={activeBaby} onResetAll={resetAllData} />
         )}
       </main>
 
