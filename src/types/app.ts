@@ -94,6 +94,14 @@ export interface MemoryItem {
   emoji: string;
 }
 
+export interface ReminderItem {
+  id: string;
+  title: string;
+  time: string;
+  category: "Bebek" | "Anne" | "İlaç & Vitamin" | string;
+  enabled: boolean;
+}
+
 export interface AppState {
   isAuthenticated: boolean;
   mother: MotherProfile;
@@ -108,4 +116,5 @@ export interface AppState {
   medications: MedicationLog[];
   doctorNotes?: DoctorNote[];
   memories?: MemoryItem[];
+  reminders?: ReminderItem[];
 }
