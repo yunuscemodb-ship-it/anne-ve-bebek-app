@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { playNotificationSound } from "@/lib/soundPlayer";
 import {
   Baby,
   Heart,
