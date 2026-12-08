@@ -10,6 +10,12 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Anne & Bebek | Yeni Nesil Takip ve Lohusalık Asistanı",
   description: "Bebeğinizin gelişimi ve doğum sonrası anne sağlığı için güvenli takip platformu.",
+  manifest: "/anne-ve-bebek-app/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Anne & Bebek",
+  },
 };
 
 export const viewport: Viewport = {
@@ -26,8 +32,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="tr">
-      <body className={`${jakarta.className} min-h-screen bg-brand-cream`}>
-        <div className="mx-auto min-h-screen max-w-md bg-brand-cream shadow-soft sm:my-6 sm:min-h-[840px] sm:rounded-4xl sm:border sm:border-brand-beige overflow-hidden relative pb-24">
+      <body className={`${jakarta.className} min-h-screen bg-brand-cream dark:bg-stone-950 transition-colors`}>
+        <div className="mx-auto min-h-screen max-w-md bg-brand-cream dark:bg-stone-900 shadow-soft sm:my-6 sm:min-h-[840px] sm:rounded-4xl sm:border sm:border-brand-beige dark:border-stone-800 overflow-hidden relative pb-24">
           {children}
         </div>
       </body>
