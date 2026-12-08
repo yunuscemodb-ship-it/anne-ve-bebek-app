@@ -221,7 +221,7 @@ export default function DashboardPage() {
           <div>
             <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1">
               Merhaba, {state.mother.name} Anne 🌸
-              {isSupabaseConfigured && <CloudCheck className="w-3.5 h-3.5 text-brand-greenDark" />}
+              {isSupabaseConfigured && <Cloud className="w-3.5 h-3.5 text-brand-greenDark" />}
             </p>
             <h1 className="text-lg font-bold">Anne & Bebek Paneli</h1>
           </div>
