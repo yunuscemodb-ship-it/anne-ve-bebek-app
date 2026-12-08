@@ -1,16 +1,22 @@
 {
-  "name": "Anne & Bebek – Yeni Nesil Takip Uygulaması",
+  "name": "Anne & Bebek | Takip ve Sağlık Asistanı",
   "short_name": "Anne & Bebek",
-  "description": "Yeni doğan bebek gelişimi ve doğum sonrası anne sağlığı takip platformu.",
+  "description": "Yenidoğan beslenme, uyku, bez, aşı takvimi ve lohusalık süreci takip uygulaması.",
   "start_url": "/anne-ve-bebek-app/",
   "scope": "/anne-ve-bebek-app/",
   "display": "standalone",
-  "background_color": "#FFFDF9",
-  "theme_color": "#DB2777",
+  "background_color": "#FAF7F2",
+  "theme_color": "#FAF7F2",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/3050/3050257.png",
+      "src": "/anne-ve-bebek-app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/anne-ve-bebek-app/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
