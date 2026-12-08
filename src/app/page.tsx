@@ -24,6 +24,8 @@ import BabyModule from "@/components/BabyModule";
 import MotherModule from "@/components/MotherModule";
 import RemindersModule from "@/components/RemindersModule";
 import ReportsModule from "@/components/ReportsModule";
+import LiveTimerCard from "@/components/LiveTimerCard";
+import MemoriesAndDoctorCard from "@/components/MemoriesAndDoctorCard";
 import { AppState, BabyProfile, MotherProfile } from "@/types/app";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
@@ -56,6 +58,8 @@ export default function DashboardPage() {
         growthLogs: [],
         milestones: [],
         medications: [],
+        doctorNotes: [],
+        memories: [],
         ...parsed,
       });
     } else {
@@ -78,6 +82,8 @@ export default function DashboardPage() {
         growthLogs: [],
         milestones: [],
         medications: [],
+        doctorNotes: [],
+        memories: [],
       });
     }
   }, []);
@@ -97,7 +103,6 @@ export default function DashboardPage() {
     setState(newState);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newState));
 
-    // Supabase bağlıysa buluta otomatik yedekle
     if (isSupabaseConfigured && supabase && newState.mother.email) {
       await supabase.from("user_states").upsert(
         {
@@ -118,7 +123,7 @@ export default function DashboardPage() {
 
   if (!state) return null;
 
-if (!state.isAuthenticated) {
+  if (!state.isAuthenticated) {
     return (
       <AuthScreen
         onComplete={(mother: MotherProfile, baby: BabyProfile, restoredState?: AppState) => {
@@ -218,44 +223,50 @@ if (!state.isAuthenticated) {
     setCaregiverEmail("");
   };
 
+  const waterPercent = Math.min(100, Math.round((state.mother.waterConsumedMl / state.mother.waterGoalMl) * 100));
+
   return (
-    <div className="min-h-screen bg-brand-cream dark:bg-stone-900 text-brand-ink dark:text-stone-100 transition-colors">
-      <header className="px-5 pt-6 pb-4 bg-white/85 dark:bg-stone-900/90 backdrop-blur-md border-b border-brand-beige dark:border-stone-800 sticky top-0 z-20">
+    <div className="min-h-screen bg-brand-cream dark:bg-stone-950 text-brand-ink dark:text-stone-100 transition-colors">
+      {/* Modern Cam Efektli Üst Bar */}
+      <header className="px-5 pt-5 pb-4 bg-white/80 dark:bg-stone-900/85 backdrop-blur-xl border-b border-brand-beige/80 dark:border-stone-800 sticky top-0 z-20">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1">
-              Merhaba, {state.mother.name} Anne 🌸
-              {isSupabaseConfigured && <Cloud className="w-3.5 h-3.5 text-brand-greenDark" />}
+            <p className="text-[11px] font-medium text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+              <span>Merhaba, {state.mother.name} Anne 🌸</span>
+              {isSupabaseConfigured && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-brand-green/60 text-brand-greenDark text-[10px] font-semibold">
+                  <Cloud className="w-3 h-3" /> Bulut
+                </span>
+              )}
             </p>
-            <h1 className="text-lg font-bold">Anne & Bebek Paneli</h1>
+            <h1 className="text-lg font-bold tracking-tight mt-0.5">Anne & Bebek</h1>
           </div>
 
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setShowCaregiverModal(!showCaregiverModal)}
               title="Bakım Veren Yetkilendir"
-              className="p-2 rounded-full bg-brand-beige dark:bg-stone-800 text-stone-600 dark:text-stone-300"
+              className="p-2.5 rounded-2xl bg-brand-beige/80 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:scale-105 transition"
             >
               <Users className="w-4 h-4" />
             </button>
             <button
               onClick={toggleDarkMode}
               title="Karanlık / Aydınlık Mod"
-              className="p-2 rounded-full bg-brand-beige dark:bg-stone-800 text-stone-600 dark:text-stone-300"
+              className="p-2.5 rounded-2xl bg-brand-beige/80 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:scale-105 transition"
             >
               {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
               onClick={() => updateState({ ...state, isAuthenticated: false })}
               title="Çıkış Yap"
-              className="p-2 rounded-full bg-brand-beige dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:text-brand-pinkDark"
+              className="p-2.5 rounded-2xl bg-brand-beige/80 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:text-brand-pinkDark hover:scale-105 transition"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Bakım Veren Paylaşım Paneli */}
         {showCaregiverModal && (
           <div className="mt-3 p-3.5 rounded-2xl bg-brand-pink/50 dark:bg-stone-800 border border-brand-beige dark:border-stone-700 space-y-2">
             <p className="text-xs font-bold text-brand-pinkDark">Bakım Veren (Baba / Aile) Yetkilendirme</p>
@@ -280,15 +291,15 @@ if (!state.isAuthenticated) {
           </div>
         )}
 
-        <div className="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-2 mt-3.5 overflow-x-auto no-scrollbar">
           {state.babies.map((baby) => (
             <button
               key={baby.id}
               onClick={() => updateState({ ...state, activeBabyId: baby.id })}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+              className={`px-4 py-1.5 rounded-2xl text-xs font-bold whitespace-nowrap transition ${
                 baby.id === activeBaby?.id
                   ? "bg-brand-blueDark text-white shadow-sm"
-                  : "bg-brand-blue text-brand-blueDark"
+                  : "bg-brand-blue/70 text-brand-blueDark"
               }`}
             >
               👶 {baby.name}
@@ -296,15 +307,15 @@ if (!state.isAuthenticated) {
           ))}
           <button
             onClick={() => setShowAddBaby(!showAddBaby)}
-            className="px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-beige dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center gap-1 whitespace-nowrap"
+            className="px-3.5 py-1.5 rounded-2xl text-xs font-semibold bg-brand-beige dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center gap-1 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" /> Bebek Ekle
           </button>
         </div>
 
         {showAddBaby && (
-          <form onSubmit={handleAddAnotherBaby} className="mt-3 p-3 rounded-2xl bg-brand-beige dark:bg-stone-800 space-y-2">
-            <p className="text-xs font-semibold">Yeni Bebek Profili Ekle</p>
+          <form onSubmit={handleAddAnotherBaby} className="mt-3 p-3.5 rounded-2xl bg-brand-beige dark:bg-stone-800 space-y-2.5">
+            <p className="text-xs font-bold">Yeni Bebek Profili Ekle</p>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
@@ -312,17 +323,17 @@ if (!state.isAuthenticated) {
                 required
                 value={newBabyName}
                 onChange={(e) => setNewBabyName(e.target.value)}
-                className="rounded-xl px-3 py-1.5 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
+                className="rounded-xl px-3 py-2 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
               />
               <input
                 type="date"
                 required
                 value={newBabyDate}
                 onChange={(e) => setNewBabyDate(e.target.value)}
-                className="rounded-xl px-3 py-1.5 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
+                className="rounded-xl px-3 py-2 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
               />
             </div>
-            <button type="submit" className="w-full py-1.5 rounded-xl bg-brand-blueDark text-white text-xs font-semibold">
+            <button type="submit" className="w-full py-2 rounded-xl bg-brand-blueDark text-white text-xs font-bold">
               Kaydet
             </button>
           </form>
@@ -332,31 +343,32 @@ if (!state.isAuthenticated) {
       <main className="p-5 space-y-5">
         {activeTab === "home" && activeBaby && (
           <>
-            <div className="p-5 rounded-4xl bg-gradient-to-br from-brand-blue via-white to-brand-pink dark:from-stone-800 dark:via-stone-800 dark:to-stone-900 border border-brand-beige dark:border-stone-700 shadow-soft">
+            {/* Estetik Bebek Karşılama Kartı */}
+            <div className="p-5 rounded-4xl bg-gradient-to-br from-brand-blue via-white to-brand-pink border border-brand-beige shadow-soft relative overflow-hidden">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="px-3 py-1 rounded-full bg-white/90 dark:bg-stone-700 text-brand-blueDark dark:text-sky-300 text-xs font-bold">
-                    {daysOld} Günlük ({Math.floor(daysOld / 30)} Aylık)
+                  <span className="px-3 py-1 rounded-full bg-white/90 text-brand-blueDark text-xs font-bold shadow-sm">
+                    {daysOld} Günlük • {Math.floor(daysOld / 30)} Aylık
                   </span>
-                  <h2 className="text-2xl font-bold mt-2">{activeBaby.name}</h2>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                    Lohusalık Günü: <strong>{daysOld + 1}. Gün</strong>
+                  <h2 className="text-2xl font-bold mt-2.5 tracking-tight">{activeBaby.name}</h2>
+                  <p className="text-xs text-stone-500 mt-0.5">
+                    Lohusalık Süreci: <strong>{daysOld + 1}. Gün</strong>
                   </p>
                 </div>
-                <div className="h-16 w-16 rounded-3xl bg-white dark:bg-stone-700 flex items-center justify-center shadow-sm text-3xl">
+                <div className="h-16 w-16 rounded-3xl bg-white/90 flex items-center justify-center shadow-sm text-3xl">
                   👶
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 mt-4">
-                <div className="bg-white/85 dark:bg-stone-800/90 p-3 rounded-2xl">
-                  <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+                <div className="bg-white/85 p-3 rounded-2xl backdrop-blur-sm">
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-stone-500">
                     <Scale className="w-3.5 h-3.5 text-brand-blueDark" /> Güncel Kilo
                   </div>
                   <p className="text-base font-bold mt-1">{activeBaby.currentWeight} kg</p>
                 </div>
-                <div className="bg-white/85 dark:bg-stone-800/90 p-3 rounded-2xl">
-                  <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+                <div className="bg-white/85 p-3 rounded-2xl backdrop-blur-sm">
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-stone-500">
                     <Sparkles className="w-3.5 h-3.5 text-brand-pinkDark" /> Güncel Boy
                   </div>
                   <p className="text-base font-bold mt-1">{activeBaby.currentHeight} cm</p>
@@ -364,96 +376,124 @@ if (!state.isAuthenticated) {
               </div>
             </div>
 
+            {/* Canlı Emzirme ve Uyku Kronometresi */}
+            <LiveTimerCard
+              onSaveFeeding={(side, mins) => addQuickFeeding(side, `${mins} dk`)}
+              onSaveSleep={(mins) => addQuickSleep("Gündüz", mins)}
+            />
+
+            {/* Günlük Özet İstatistikleri */}
             <div>
-              <h3 className="text-sm font-bold text-stone-700 dark:text-stone-300 mb-2.5">Bebeğin Bugünkü Özeti</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2.5 px-1">
+                Bugünün Özeti
+              </h3>
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="bg-white dark:bg-stone-800 p-3.5 rounded-3xl border border-brand-beige dark:border-stone-700 shadow-soft">
-                  <Utensils className="w-4 h-4 text-brand-pinkDark mb-1.5" />
+                <div className="bg-white p-3.5 rounded-3xl border border-brand-beige shadow-soft">
+                  <div className="w-8 h-8 rounded-2xl bg-brand-pink flex items-center justify-center mb-2">
+                    <Utensils className="w-4 h-4 text-brand-pinkDark" />
+                  </div>
                   <p className="text-lg font-bold">{babyFeedings.length}</p>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400">Beslenme</p>
+                  <p className="text-[11px] text-stone-500">Beslenme</p>
                 </div>
-                <div className="bg-white dark:bg-stone-800 p-3.5 rounded-3xl border border-brand-beige dark:border-stone-700 shadow-soft">
-                  <Moon className="w-4 h-4 text-brand-blueDark mb-1.5" />
+                <div className="bg-white p-3.5 rounded-3xl border border-brand-beige shadow-soft">
+                  <div className="w-8 h-8 rounded-2xl bg-brand-blue flex items-center justify-center mb-2">
+                    <Moon className="w-4 h-4 text-brand-blueDark" />
+                  </div>
                   <p className="text-lg font-bold">
-                    {Math.floor(totalSleepMinutes / 60)}s {totalSleepMinutes % 60}dk
+                    {Math.floor(totalSleepMinutes / 60)}s {totalSleepMinutes % 60}d
                   </p>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400">Toplam Uyku</p>
+                  <p className="text-[11px] text-stone-500">Uyku</p>
                 </div>
-                <div className="bg-white dark:bg-stone-800 p-3.5 rounded-3xl border border-brand-beige dark:border-stone-700 shadow-soft">
-                  <Baby className="w-4 h-4 text-brand-greenDark mb-1.5" />
+                <div className="bg-white p-3.5 rounded-3xl border border-brand-beige shadow-soft">
+                  <div className="w-8 h-8 rounded-2xl bg-brand-green flex items-center justify-center mb-2">
+                    <Baby className="w-4 h-4 text-brand-greenDark" />
+                  </div>
                   <p className="text-lg font-bold">{babyDiapers.length}</p>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400">Bez Değişimi</p>
+                  <p className="text-[11px] text-stone-500">Bez</p>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-stone-800 p-4 rounded-3xl border border-brand-beige dark:border-stone-700 shadow-soft space-y-3">
-              <h3 className="text-sm font-bold text-stone-700 dark:text-stone-200">Tek Dokunuşla Hızlı Kayıt</h3>
-              <div className="grid grid-cols-2 gap-2">
+            {/* Tek Dokunuşla Hızlı Kayıt */}
+            <div className="bg-white p-4 rounded-3xl border border-brand-beige shadow-soft space-y-3">
+              <h3 className="text-sm font-bold">Tek Dokunuşla Hızlı Kayıt</h3>
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   onClick={() => addQuickFeeding("Anne Sütü (Sol)", "15 dk")}
-                  className="p-3 rounded-2xl bg-brand-pink text-brand-pinkDark text-xs font-semibold text-left hover:opacity-90"
+                  className="p-3 rounded-2xl bg-brand-pink text-brand-pinkDark text-xs font-bold text-left hover:opacity-90 active:scale-[0.98] transition"
                 >
                   + Sol Meme (15 dk)
                 </button>
                 <button
                   onClick={() => addQuickFeeding("Anne Sütü (Sağ)", "15 dk")}
-                  className="p-3 rounded-2xl bg-brand-pink text-brand-pinkDark text-xs font-semibold text-left hover:opacity-90"
+                  className="p-3 rounded-2xl bg-brand-pink text-brand-pinkDark text-xs font-bold text-left hover:opacity-90 active:scale-[0.98] transition"
                 >
                   + Sağ Meme (15 dk)
                 </button>
                 <button
                   onClick={() => addQuickSleep("Gündüz", 45)}
-                  className="p-3 rounded-2xl bg-brand-blue text-brand-blueDark text-xs font-semibold text-left hover:opacity-90"
+                  className="p-3 rounded-2xl bg-brand-blue text-brand-blueDark text-xs font-bold text-left hover:opacity-90 active:scale-[0.98] transition"
                 >
                   + 45 dk Uyku Ekle
                 </button>
                 <button
                   onClick={() => addQuickDiaper("Islak")}
-                  className="p-3 rounded-2xl bg-brand-green text-brand-greenDark text-xs font-semibold text-left hover:opacity-90"
+                  className="p-3 rounded-2xl bg-brand-green text-brand-greenDark text-xs font-bold text-left hover:opacity-90 active:scale-[0.98] transition"
                 >
                   + Islak Bez Değişimi
                 </button>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-stone-800 p-4 rounded-3xl border border-brand-beige dark:border-stone-700 shadow-soft space-y-3">
+            {/* Doktor Randevu Notları ve Anı Günlüğü */}
+            <MemoriesAndDoctorCard state={state} activeBaby={activeBaby} updateState={updateState} />
+
+            {/* Annenin Bugünkü Durumu */}
+            <div className="bg-white p-4 rounded-3xl border border-brand-beige shadow-soft space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-stone-700 dark:text-stone-200">Annenin Bugünkü Durumu</h3>
-                <span className="px-2.5 py-1 rounded-full bg-brand-pink text-brand-pinkDark text-xs font-semibold">
-                  Ruh Hali: {state.mother.mood}
+                <h3 className="text-sm font-bold">Annenin Bugünkü Durumu</h3>
+                <span className="px-2.5 py-1 rounded-full bg-brand-pink text-brand-pinkDark text-xs font-bold">
+                  {state.mother.mood}
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-brand-blue/50 dark:bg-stone-700/60 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Droplets className="w-5 h-5 text-brand-blueDark" />
-                  <div>
-                    <p className="text-xs font-semibold">Günlük Su Tüketimi</p>
-                    <p className="text-sm font-bold text-brand-blueDark dark:text-sky-300">
-                      {state.mother.waterConsumedMl} / {state.mother.waterGoalMl} ml
-                    </p>
+              <div className="p-3.5 rounded-2xl bg-brand-blue/50 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <Droplets className="w-5 h-5 text-brand-blueDark" />
+                    <div>
+                      <p className="text-xs font-semibold">Günlük Su Hedefi (%{waterPercent})</p>
+                      <p className="text-sm font-bold text-brand-blueDark">
+                        {state.mother.waterConsumedMl} / {state.mother.waterGoalMl} ml
+                      </p>
+                    </div>
                   </div>
+                  <button
+                    onClick={() =>
+                      updateState({
+                        ...state,
+                        mother: { ...state.mother, waterConsumedMl: state.mother.waterConsumedMl + 250 },
+                      })
+                    }
+                    className="px-3.5 py-2 rounded-xl bg-brand-blueDark text-white text-xs font-bold shadow-sm active:scale-95 transition"
+                  >
+                    +250 ml
+                  </button>
                 </div>
-                <button
-                  onClick={() =>
-                    updateState({
-                      ...state,
-                      mother: { ...state.mother, waterConsumedMl: state.mother.waterConsumedMl + 250 },
-                    })
-                  }
-                  className="px-3 py-2 rounded-xl bg-brand-blueDark text-white text-xs font-bold shadow-sm"
-                >
-                  +250 ml
-                </button>
+                <div className="w-full h-2 rounded-full bg-white/70 overflow-hidden">
+                  <div
+                    className="h-full bg-brand-blueDark rounded-full transition-all duration-300"
+                    style={{ width: `${waterPercent}%` }}
+                  />
+                </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-brand-beige dark:bg-stone-700/50 flex items-center gap-3">
+              <div className="p-3.5 rounded-2xl bg-brand-beige flex items-center gap-3">
                 <CalendarHeart className="w-5 h-5 text-brand-pinkDark shrink-0" />
                 <div>
                   <p className="text-xs font-bold">T.C. Sağlık Bakanlığı Aşı Takvimi</p>
-                  <p className="text-[11px] text-stone-600 dark:text-stone-300">
-                    Tüm aşıları görüntülemek ve işaretlemek için alttaki <strong>Bebek &gt; Aşılar</strong> sekmesine geçin.
+                  <p className="text-[11px] text-stone-600">
+                    Tüm aşıları görmek ve işaretlemek için <strong>Bebek &gt; Aşılar</strong> sekmesine geçin.
                   </p>
                 </div>
               </div>
@@ -476,52 +516,30 @@ if (!state.isAuthenticated) {
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-t border-brand-beige dark:border-stone-800 px-3 py-2.5 flex items-center justify-around z-30">
-        <button
-          onClick={() => setActiveTab("home")}
-          className={`flex flex-col items-center gap-1 text-[11px] font-semibold ${
-            activeTab === "home" ? "text-brand-pinkDark" : "text-stone-400"
-          }`}
-        >
-          <Home className="w-5 h-5" />
-          <span>Özet</span>
-        </button>
-        <button
-          onClick={() => setActiveTab("baby")}
-          className={`flex flex-col items-center gap-1 text-[11px] font-semibold ${
-            activeTab === "baby" ? "text-brand-blueDark" : "text-stone-400"
-          }`}
-        >
-          <Baby className="w-5 h-5" />
-          <span>Bebek</span>
-        </button>
-        <button
-          onClick={() => setActiveTab("mother")}
-          className={`flex flex-col items-center gap-1 text-[11px] font-semibold ${
-            activeTab === "mother" ? "text-brand-pinkDark" : "text-stone-400"
-          }`}
-        >
-          <Heart className="w-5 h-5" />
-          <span>Anne</span>
-        </button>
-        <button
-          onClick={() => setActiveTab("reminders")}
-          className={`flex flex-col items-center gap-1 text-[11px] font-semibold ${
-            activeTab === "reminders" ? "text-brand-pinkDark" : "text-stone-400"
-          }`}
-        >
-          <Bell className="w-5 h-5" />
-          <span>Hatırlatıcı</span>
-        </button>
-        <button
-          onClick={() => setActiveTab("reports")}
-          className={`flex flex-col items-center gap-1 text-[11px] font-semibold ${
-            activeTab === "reports" ? "text-brand-pinkDark" : "text-stone-400"
-          }`}
-        >
-          <BarChart3 className="w-5 h-5" />
-          <span>Raporlar</span>
-        </button>
+      {/* Modern Yüzen Alt Navigasyon Çubuğu */}
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/90 dark:bg-stone-900/90 backdrop-blur-xl border-t border-brand-beige/80 dark:border-stone-800 px-3 py-2 flex items-center justify-around z-30">
+        {[
+          { id: "home", label: "Özet", icon: Home, activeColor: "text-brand-pinkDark bg-brand-pink/50" },
+          { id: "baby", label: "Bebek", icon: Baby, activeColor: "text-brand-blueDark bg-brand-blue/50" },
+          { id: "mother", label: "Anne", icon: Heart, activeColor: "text-brand-pinkDark bg-brand-pink/50" },
+          { id: "reminders", label: "Hatırlatıcı", icon: Bell, activeColor: "text-brand-pinkDark bg-brand-pink/50" },
+          { id: "reports", label: "Raporlar", icon: BarChart3, activeColor: "text-brand-pinkDark bg-brand-pink/50" },
+        ].map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id as typeof activeTab)}
+              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl text-[11px] font-bold transition ${
+                isActive ? item.activeColor : "text-stone-400 hover:text-stone-600"
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
       </nav>
     </div>
   );
