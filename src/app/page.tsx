@@ -10,11 +10,14 @@ import {
   Plus,
   Droplets,
   Moon,
+  Sun,
   Utensils,
   Sparkles,
   Scale,
   CalendarHeart,
   LogOut,
+  Users,
+  CloudCheck,
 } from "lucide-react";
 import AuthScreen from "@/components/AuthScreen";
 import BabyModule from "@/components/BabyModule";
@@ -22,17 +25,29 @@ import MotherModule from "@/components/MotherModule";
 import RemindersModule from "@/components/RemindersModule";
 import ReportsModule from "@/components/ReportsModule";
 import { AppState, BabyProfile, MotherProfile } from "@/types/app";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 const STORAGE_KEY = "anne_bebek_app_v1";
 
 export default function DashboardPage() {
   const [state, setState] = useState<AppState | null>(null);
   const [activeTab, setActiveTab] = useState<"home" | "baby" | "mother" | "reminders" | "reports">("home");
+  const [darkMode, setDarkMode] = useState(false);
   const [showAddBaby, setShowAddBaby] = useState(false);
+  const [showCaregiverModal, setShowCaregiverModal] = useState(false);
+  const [caregiverEmail, setCaregiverEmail] = useState("");
+  const [caregivers, setCaregivers] = useState<string[]>([]);
   const [newBabyName, setNewBabyName] = useState("");
   const [newBabyDate, setNewBabyDate] = useState("");
 
   useEffect(() => {
+    const savedDark = localStorage.getItem("anne_bebek_dark") === "true";
+    setDarkMode(savedDark);
+    if (savedDark) document.documentElement.classList.add("dark");
+
+    const savedCaregivers = localStorage.getItem("anne_bebek_caregivers");
+    if (savedCaregivers) setCaregivers(JSON.parse(savedCaregivers));
+
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
@@ -67,9 +82,32 @@ export default function DashboardPage() {
     }
   }, []);
 
-  const updateState = (newState: AppState) => {
+  const toggleDarkMode = () => {
+    const next = !darkMode;
+    setDarkMode(next);
+    localStorage.setItem("anne_bebek_dark", String(next));
+    if (next) {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  };
+
+  const updateState = async (newState: AppState) => {
     setState(newState);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newState));
+
+    // Supabase bağlıysa buluta otomatik yedekle
+    if (isSupabaseConfigured && supabase && newState.mother.email) {
+      await supabase.from("user_states").upsert(
+        {
+          email: newState.mother.email,
+          payload: newState,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "email" }
+      );
+    }
   };
 
   const resetAllData = () => {
@@ -167,22 +205,76 @@ export default function DashboardPage() {
     setShowAddBaby(false);
   };
 
+  const handleAddCaregiver = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!caregiverEmail) return;
+    const updated = [...caregivers, caregiverEmail];
+    setCaregivers(updated);
+    localStorage.setItem("anne_bebek_caregivers", JSON.stringify(updated));
+    setCaregiverEmail("");
+  };
+
   return (
-    <div className="min-h-screen bg-brand-cream text-brand-ink">
-      <header className="px-5 pt-6 pb-4 bg-white/80 backdrop-blur-md border-b border-brand-beige sticky top-0 z-20">
+    <div className="min-h-screen bg-brand-cream dark:bg-stone-900 text-brand-ink dark:text-stone-100 transition-colors">
+      <header className="px-5 pt-6 pb-4 bg-white/85 dark:bg-stone-900/90 backdrop-blur-md border-b border-brand-beige dark:border-stone-800 sticky top-0 z-20">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs text-stone-500">Merhaba, {state.mother.name} Anne 🌸</p>
-            <h1 className="text-lg font-bold text-brand-ink">Anne & Bebek Paneli</h1>
+            <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1">
+              Merhaba, {state.mother.name} Anne 🌸
+              {isSupabaseConfigured && <CloudCheck className="w-3.5 h-3.5 text-brand-greenDark" />}
+            </p>
+            <h1 className="text-lg font-bold">Anne & Bebek Paneli</h1>
           </div>
-          <button
-            onClick={() => updateState({ ...state, isAuthenticated: false })}
-            title="Çıkış Yap"
-            className="p-2 rounded-full bg-brand-beige text-stone-600 hover:text-brand-pinkDark"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setShowCaregiverModal(!showCaregiverModal)}
+              title="Bakım Veren Yetkilendir"
+              className="p-2 rounded-full bg-brand-beige dark:bg-stone-800 text-stone-600 dark:text-stone-300"
+            >
+              <Users className="w-4 h-4" />
+            </button>
+            <button
+              onClick={toggleDarkMode}
+              title="Karanlık / Aydınlık Mod"
+              className="p-2 rounded-full bg-brand-beige dark:bg-stone-800 text-stone-600 dark:text-stone-300"
+            >
+              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => updateState({ ...state, isAuthenticated: false })}
+              title="Çıkış Yap"
+              className="p-2 rounded-full bg-brand-beige dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:text-brand-pinkDark"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
+
+        {/* Bakım Veren Paylaşım Paneli */}
+        {showCaregiverModal && (
+          <div className="mt-3 p-3.5 rounded-2xl bg-brand-pink/50 dark:bg-stone-800 border border-brand-beige dark:border-stone-700 space-y-2">
+            <p className="text-xs font-bold text-brand-pinkDark">Bakım Veren (Baba / Aile) Yetkilendirme</p>
+            <form onSubmit={handleAddCaregiver} className="flex gap-2">
+              <input
+                type="email"
+                required
+                placeholder="Bakım veren e-posta adresi"
+                value={caregiverEmail}
+                onChange={(e) => setCaregiverEmail(e.target.value)}
+                className="flex-1 rounded-xl px-3 py-1.5 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
+              />
+              <button type="submit" className="px-3 py-1.5 rounded-xl bg-brand-pinkDark text-white text-xs font-bold">
+                Yetki Ver
+              </button>
+            </form>
+            {caregivers.length > 0 && (
+              <div className="text-[11px] text-stone-600 dark:text-stone-300">
+                Yetkili Kişiler: {caregivers.join(", ")}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar">
           {state.babies.map((baby) => (
@@ -200,14 +292,14 @@ export default function DashboardPage() {
           ))}
           <button
             onClick={() => setShowAddBaby(!showAddBaby)}
-            className="px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-beige text-stone-700 flex items-center gap-1 whitespace-nowrap"
+            className="px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-beige dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center gap-1 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" /> Bebek Ekle
           </button>
         </div>
 
         {showAddBaby && (
-          <form onSubmit={handleAddAnotherBaby} className="mt-3 p-3 rounded-2xl bg-brand-beige space-y-2">
+          <form onSubmit={handleAddAnotherBaby} className="mt-3 p-3 rounded-2xl bg-brand-beige dark:bg-stone-800 space-y-2">
             <p className="text-xs font-semibold">Yeni Bebek Profili Ekle</p>
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -216,14 +308,14 @@ export default function DashboardPage() {
                 required
                 value={newBabyName}
                 onChange={(e) => setNewBabyName(e.target.value)}
-                className="rounded-xl px-3 py-1.5 text-xs bg-white border border-stone-200"
+                className="rounded-xl px-3 py-1.5 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
               />
               <input
                 type="date"
                 required
                 value={newBabyDate}
                 onChange={(e) => setNewBabyDate(e.target.value)}
-                className="rounded-xl px-3 py-1.5 text-xs bg-white border border-stone-200"
+                className="rounded-xl px-3 py-1.5 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700"
               />
             </div>
             <button type="submit" className="w-full py-1.5 rounded-xl bg-brand-blueDark text-white text-xs font-semibold">
@@ -236,31 +328,31 @@ export default function DashboardPage() {
       <main className="p-5 space-y-5">
         {activeTab === "home" && activeBaby && (
           <>
-            <div className="p-5 rounded-4xl bg-gradient-to-br from-brand-blue via-white to-brand-pink border border-brand-beige shadow-soft">
+            <div className="p-5 rounded-4xl bg-gradient-to-br from-brand-blue via-white to-brand-pink dark:from-stone-800 dark:via-stone-800 dark:to-stone-900 border border-brand-beige dark:border-stone-700 shadow-soft">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="px-3 py-1 rounded-full bg-white/90 text-brand-blueDark text-xs font-bold">
+                  <span className="px-3 py-1 rounded-full bg-white/90 dark:bg-stone-700 text-brand-blueDark dark:text-sky-300 text-xs font-bold">
                     {daysOld} Günlük ({Math.floor(daysOld / 30)} Aylık)
                   </span>
                   <h2 className="text-2xl font-bold mt-2">{activeBaby.name}</h2>
-                  <p className="text-xs text-stone-500 mt-0.5">
+                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                     Lohusalık Günü: <strong>{daysOld + 1}. Gün</strong>
                   </p>
                 </div>
-                <div className="h-16 w-16 rounded-3xl bg-white flex items-center justify-center shadow-sm text-3xl">
+                <div className="h-16 w-16 rounded-3xl bg-white dark:bg-stone-700 flex items-center justify-center shadow-sm text-3xl">
                   👶
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 mt-4">
-                <div className="bg-white/85 p-3 rounded-2xl">
-                  <div className="flex items-center gap-1.5 text-xs text-stone-500">
+                <div className="bg-white/85 dark:bg-stone-800/90 p-3 rounded-2xl">
+                  <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
                     <Scale className="w-3.5 h-3.5 text-brand-blueDark" /> Güncel Kilo
                   </div>
                   <p className="text-base font-bold mt-1">{activeBaby.currentWeight} kg</p>
                 </div>
-                <div className="bg-white/85 p-3 rounded-2xl">
-                  <div className="flex items-center gap-1.5 text-xs text-stone-500">
+                <div className="bg-white/85 dark:bg-stone-800/90 p-3 rounded-2xl">
+                  <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
                     <Sparkles className="w-3.5 h-3.5 text-brand-pinkDark" /> Güncel Boy
                   </div>
                   <p className="text-base font-bold mt-1">{activeBaby.currentHeight} cm</p>
@@ -269,30 +361,30 @@ export default function DashboardPage() {
             </div>
 
             <div>
-              <h3 className="text-sm font-bold text-stone-700 mb-2.5">Bebeğin Bugünkü Özeti</h3>
+              <h3 className="text-sm font-bold text-stone-700 dark:text-stone-300 mb-2.5">Bebeğin Bugünkü Özeti</h3>
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="bg-white p-3.5 rounded-3xl border border-brand-beige shadow-soft">
+                <div className="bg-white dark:bg-stone-800 p-3.5 rounded-3xl border border-brand-beige dark:border-stone-700 shadow-soft">
                   <Utensils className="w-4 h-4 text-brand-pinkDark mb-1.5" />
                   <p className="text-lg font-bold">{babyFeedings.length}</p>
-                  <p className="text-[11px] text-stone-500">Beslenme</p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">Beslenme</p>
                 </div>
-                <div className="bg-white p-3.5 rounded-3xl border border-brand-beige shadow-soft">
+                <div className="bg-white dark:bg-stone-800 p-3.5 rounded-3xl border border-brand-beige dark:border-stone-700 shadow-soft">
                   <Moon className="w-4 h-4 text-brand-blueDark mb-1.5" />
                   <p className="text-lg font-bold">
                     {Math.floor(totalSleepMinutes / 60)}s {totalSleepMinutes % 60}dk
                   </p>
-                  <p className="text-[11px] text-stone-500">Toplam Uyku</p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">Toplam Uyku</p>
                 </div>
-                <div className="bg-white p-3.5 rounded-3xl border border-brand-beige shadow-soft">
+                <div className="bg-white dark:bg-stone-800 p-3.5 rounded-3xl border border-brand-beige dark:border-stone-700 shadow-soft">
                   <Baby className="w-4 h-4 text-brand-greenDark mb-1.5" />
                   <p className="text-lg font-bold">{babyDiapers.length}</p>
-                  <p className="text-[11px] text-stone-500">Bez Değişimi</p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">Bez Değişimi</p>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-3xl border border-brand-beige shadow-soft space-y-3">
-              <h3 className="text-sm font-bold text-stone-700">Tek Dokunuşla Hızlı Kayıt</h3>
+            <div className="bg-white dark:bg-stone-800 p-4 rounded-3xl border border-brand-beige dark:border-stone-700 shadow-soft space-y-3">
+              <h3 className="text-sm font-bold text-stone-700 dark:text-stone-200">Tek Dokunuşla Hızlı Kayıt</h3>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => addQuickFeeding("Anne Sütü (Sol)", "15 dk")}
@@ -321,20 +413,20 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-3xl border border-brand-beige shadow-soft space-y-3">
+            <div className="bg-white dark:bg-stone-800 p-4 rounded-3xl border border-brand-beige dark:border-stone-700 shadow-soft space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-stone-700">Annenin Bugünkü Durumu</h3>
+                <h3 className="text-sm font-bold text-stone-700 dark:text-stone-200">Annenin Bugünkü Durumu</h3>
                 <span className="px-2.5 py-1 rounded-full bg-brand-pink text-brand-pinkDark text-xs font-semibold">
                   Ruh Hali: {state.mother.mood}
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-brand-blue/50 flex items-center justify-between">
+              <div className="p-3.5 rounded-2xl bg-brand-blue/50 dark:bg-stone-700/60 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <Droplets className="w-5 h-5 text-brand-blueDark" />
                   <div>
                     <p className="text-xs font-semibold">Günlük Su Tüketimi</p>
-                    <p className="text-sm font-bold text-brand-blueDark">
+                    <p className="text-sm font-bold text-brand-blueDark dark:text-sky-300">
                       {state.mother.waterConsumedMl} / {state.mother.waterGoalMl} ml
                     </p>
                   </div>
@@ -352,11 +444,11 @@ export default function DashboardPage() {
                 </button>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-brand-beige flex items-center gap-3">
+              <div className="p-3.5 rounded-2xl bg-brand-beige dark:bg-stone-700/50 flex items-center gap-3">
                 <CalendarHeart className="w-5 h-5 text-brand-pinkDark shrink-0" />
                 <div>
                   <p className="text-xs font-bold">T.C. Sağlık Bakanlığı Aşı Takvimi</p>
-                  <p className="text-[11px] text-stone-600">
+                  <p className="text-[11px] text-stone-600 dark:text-stone-300">
                     Tüm aşıları görüntülemek ve işaretlemek için alttaki <strong>Bebek &gt; Aşılar</strong> sekmesine geçin.
                   </p>
                 </div>
@@ -380,7 +472,7 @@ export default function DashboardPage() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-brand-beige px-3 py-2.5 flex items-center justify-around z-30">
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-t border-brand-beige dark:border-stone-800 px-3 py-2.5 flex items-center justify-around z-30">
         <button
           onClick={() => setActiveTab("home")}
           className={`flex flex-col items-center gap-1 text-[11px] font-semibold ${
