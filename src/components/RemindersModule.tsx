@@ -1,64 +1,133 @@
 "use client";
 
-import React, { useState } from "react";
-import { Bell, Plus, Trash2, Clock } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Bell, Plus, Trash2, Volume2, CheckCircle2, AlertTriangle, Send } from "lucide-react";
+import { AppState, ReminderItem } from "@/types/app";
 
-export interface ReminderItem {
-  id: string;
-  category: string;
-  time: string;
-  enabled: boolean;
+interface RemindersModuleProps {
+  state?: AppState;
+  updateState?: (newState: AppState) => void;
 }
 
 const DEFAULT_REMINDERS: ReminderItem[] = [
-  { id: "1", category: "Bebek Beslenme Kaydı", time: "09:00", enabled: true },
-  { id: "2", category: "Vitamin ve İlaç Saati (D Vitamini)", time: "10:00", enabled: true },
-  { id: "3", category: "Anne Su İçme Hatırlatıcısı", time: "11:30", enabled: true },
-  { id: "4", category: "Bebek Uyku Takibi", time: "13:30", enabled: true },
-  { id: "5", category: "Anne Öğün & Dinlenme Zamanı", time: "15:00", enabled: true },
-  { id: "6", category: "Süt Sağma Hatırlatıcısı", time: "17:00", enabled: false },
-  { id: "7", category: "Bebek Aşı & Doktor Kontrolü", time: "09:30", enabled: true },
+  { id: "rem-1", title: "Emzirme / Beslenme Kontrolü", time: "10:00", category: "Bebek", enabled: true },
+  { id: "rem-2", title: "D Vitamini Damlası", time: "12:00", category: "İlaç & Vitamin", enabled: true },
+  { id: "rem-3", title: "Anne Su İçme Hatırlatması", time: "15:00", category: "Anne", enabled: true },
+  { id: "rem-4", title: "Gece Uyku Rutini & Bez Kontrolü", time: "21:30", category: "Bebek", enabled: true },
 ];
 
-const CATEGORIES = [
-  "Bebek Aşı Zamanı",
-  "Bebek Beslenme Kaydı",
-  "Uyku Takibi",
-  "Vitamin ve İlaç Saatleri",
-  "Anne Su İçme Hatırlatıcısı",
-  "Anne Öğün Hatırlatıcısı",
-  "Doktor Kontrolü",
-  "Anne Dinlenme Zamanı",
-  "Süt Sağma Hatırlatıcısı",
-];
+export default function RemindersModule({ state, updateState }: RemindersModuleProps) {
+  const [title, setTitle] = useState("");
+  const [time, setTime] = useState("14:00");
+  const [category, setCategory] = useState<"Bebek" | "Anne" | "İlaç & Vitamin">("Bebek");
+  const [permission, setPermission] = useState<string>("default");
+  const [swReady, setSwReady] = useState(false);
+  const [statusBanner, setStatusBanner] = useState("");
 
-export default function RemindersModule() {
-  const [reminders, setReminders] = useState<ReminderItem[]>(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("anne_bebek_reminders_v1");
-      if (saved) return JSON.parse(saved);
+  const reminders = state?.reminders && state.reminders.length > 0
+    ? state.reminders
+    : DEFAULT_REMINDERS;
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPermission(Notification.permission);
     }
-    return DEFAULT_REMINDERS;
-  });
 
-  const [selectedCategory, setSelectedCategory] = useState(CATEGORIES[0]);
-  const [selectedTime, setSelectedTime] = useState("10:00");
+    if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/anne-ve-bebek-app/sw.js")
+        .then(() => setSwReady(true))
+        .catch(() => setSwReady(false));
+    }
+  }, []);
 
-  const saveReminders = (list: ReminderItem[]) => {
-    setReminders(list);
-    localStorage.setItem("anne_bebek_reminders_v1", JSON.stringify(list));
+  const saveReminders = (updatedList: ReminderItem[]) => {
+    if (state && updateState) {
+      updateState({
+        ...state,
+        reminders: updatedList,
+      });
+    }
+  };
+
+  const requestNotificationPermission = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setStatusBanner("Bu tarayıcı sistem bildirimlerini desteklemiyor.");
+      return;
+    }
+    const result = await Notification.requestPermission();
+    setPermission(result);
+    if (result === "granted") {
+      sendSystemNotification(
+        "Bildirimler Aktif! 🌸",
+        "Artık hatırlatıcı saati geldiğinde telefonunuza sistem bildirimi gönderilecek."
+      );
+    }
+  };
+
+  const playGentleChime = () => {
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5 yumuşak nota
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.25); // A5
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.8);
+    } catch {
+      // Ses izni engellenirse sessiz devam et
+    }
+  };
+
+  const sendSystemNotification = async (notifTitle: string, notifBody: string) => {
+    playGentleChime();
+    setStatusBanner(`🔔 ${notifTitle}: ${notifBody}`);
+
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification(notifTitle, {
+          body: notifBody,
+          icon: "/anne-ve-bebek-app/icon-192.png",
+          badge: "/anne-ve-bebek-app/icon-192.png",
+          tag: "anne-bebek-alert",
+        });
+        return;
+      }
+    } catch {
+      // Service worker başarısız olursa standart bildirime düş
+    }
+
+    new Notification(notifTitle, { body: notifBody });
   };
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    saveReminders([
-      { id: crypto.randomUUID(), category: selectedCategory, time: selectedTime, enabled: true },
-      ...reminders,
-    ]);
+    if (!title.trim()) return;
+    const newItem: ReminderItem = {
+      id: crypto.randomUUID(),
+      title: title.trim(),
+      time,
+      category,
+      enabled: true,
+    };
+    saveReminders([...reminders, newItem].sort((a, b) => a.time.localeCompare(b.time)));
+    setTitle("");
   };
 
   const toggleItem = (id: string) => {
-    saveReminders(reminders.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
+    saveReminders(
+      reminders.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
+    );
   };
 
   const deleteItem = (id: string) => {
@@ -67,47 +136,104 @@ export default function RemindersModule() {
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-3xl bg-gradient-to-r from-brand-pink to-brand-blue border border-brand-beige">
-        <div className="flex items-center gap-2.5">
-          <Bell className="w-5 h-5 text-brand-pinkDark" />
-          <div>
-            <h3 className="text-sm font-bold">Akıllı Hatırlatıcı Sistemi</h3>
-            <p className="text-xs text-stone-600">
-              Günlük rutinlerinizi aksatmamak için kendi bildirim saatlerinizi belirleyin.
-            </p>
-          </div>
+      {/* Başlık Kartı */}
+      <div className="p-4 rounded-3xl bg-gradient-to-r from-brand-pink via-white to-brand-blue border border-brand-beige shadow-soft flex items-center gap-3">
+        <div className="p-3 rounded-2xl bg-white/90 text-brand-pinkDark shadow-sm">
+          <Bell className="w-6 h-6" />
+        </div>
+        <div>
+          <h2 className="text-base font-bold">Akıllı Hatırlatıcı Sistemi</h2>
+          <p className="text-xs text-stone-600 mt-0.5">
+            Bulut senkronizasyonlu, sesli ve sistem bildirimli rutin takibi.
+          </p>
         </div>
       </div>
 
-      {/* Yeni Hatırlatıcı Ekleme Formu */}
-      <form onSubmit={handleAdd} className="bg-white p-4 rounded-3xl border border-brand-beige shadow-soft space-y-3">
-        <h4 className="text-xs font-bold text-stone-600">Yeni Hatırlatıcı Oluştur</h4>
-        <select
-          value={selectedCategory}
-          onChange={(e) => setSelectedCategory(e.target.value)}
-          className="w-full rounded-xl border border-stone-200 bg-brand-cream px-3 py-2.5 text-xs"
-        >
-          {CATEGORIES.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
+      {/* Bildirim İzni & Test Paneli */}
+      <div className="p-4 rounded-3xl bg-white border border-brand-beige shadow-soft space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-bold">
+            {permission === "granted" ? (
+              <span className="text-brand-greenDark flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" /> Sistem Bildirimleri Açık {swReady && "• SW Aktif"}
+              </span>
+            ) : (
+              <span className="text-amber-600 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4" /> Bildirim İzni Bekleniyor
+              </span>
+            )}
+          </div>
 
-        <div className="flex gap-2">
-          <input
-            type="time"
-            value={selectedTime}
-            onChange={(e) => setSelectedTime(e.target.value)}
-            className="flex-1 rounded-xl border border-stone-200 bg-brand-cream px-3 py-2 text-xs"
-          />
           <button
-            type="submit"
-            className="px-4 py-2 rounded-xl bg-brand-pinkDark text-white text-xs font-bold flex items-center gap-1"
+            type="button"
+            onClick={() =>
+              sendSystemNotification(
+                "Test Hatırlatıcısı 🌸",
+                "Anne & Bebek bildirim ve ses sistemi sorunsuz çalışıyor!"
+              )
+            }
+            className="px-3 py-1.5 rounded-xl bg-brand-blue text-brand-blueDark text-xs font-bold flex items-center gap-1 hover:opacity-90 active:scale-95 transition"
           >
-            <Plus className="w-4 h-4" /> Ekle
+            <Send className="w-3.5 h-3.5" /> Test Et
           </button>
         </div>
+
+        {permission !== "granted" && (
+          <button
+            type="button"
+            onClick={requestNotificationPermission}
+            className="w-full py-2.5 rounded-xl bg-brand-pinkDark text-white text-xs font-bold shadow-sm"
+          >
+            Telefon / Tarayıcı Bildirimlerine İzin Ver
+          </button>
+        )}
+
+        {statusBanner && (
+          <div className="p-3 rounded-2xl bg-brand-green/50 text-brand-greenDark text-xs font-semibold flex items-center gap-2">
+            <Volume2 className="w-4 h-4 shrink-0" />
+            <span>{statusBanner}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Yeni Hatırlatıcı Ekle */}
+      <form
+        onSubmit={handleAdd}
+        className="p-4 rounded-3xl bg-white border border-brand-beige shadow-soft space-y-3"
+      >
+        <h3 className="text-sm font-bold">Yeni Hatırlatıcı Ekle</h3>
+        <input
+          type="text"
+          required
+          placeholder="Örn: Demir damlası, Sağım saati, İlaç..."
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="w-full rounded-xl px-3.5 py-2.5 text-xs bg-brand-cream border border-stone-200"
+        />
+        <div className="grid grid-cols-2 gap-2.5">
+          <input
+            type="time"
+            required
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+            className="rounded-xl px-3 py-2 text-xs bg-brand-cream border border-stone-200 font-bold"
+          />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value as typeof category)}
+            className="rounded-xl px-3 py-2 text-xs bg-brand-cream border border-stone-200 font-semibold"
+          >
+            <option value="Bebek">👶 Bebek</option>
+            <option value="Anne">🌸 Anne</option>
+            <option value="İlaç & Vitamin">💊 İlaç & Vitamin</option>
+          </select>
+        </div>
+        <button
+          type="submit"
+          className="w-full py-2.5 rounded-xl bg-brand-pinkDark text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
+        >
+          <Plus className="w-4 h-4" /> Hatırlatıcıyı Kaydet
+        </button>
       </form>
 
       {/* Aktif Hatırlatıcı Listesi */}
@@ -115,30 +241,38 @@ export default function RemindersModule() {
         {reminders.map((item) => (
           <div
             key={item.id}
-            className="bg-white p-3.5 rounded-3xl border border-brand-beige flex items-center justify-between"
+            className={`p-3.5 rounded-3xl bg-white border border-brand-beige shadow-soft flex items-center justify-between transition ${
+              !item.enabled ? "opacity-55" : ""
+            }`}
           >
-            <div>
-              <p className={`text-xs font-bold ${item.enabled ? "text-brand-ink" : "text-stone-400 line-through"}`}>
-                {item.category}
-              </p>
-              <p className="text-[11px] text-brand-blueDark font-semibold flex items-center gap-1 mt-0.5">
-                <Clock className="w-3 h-3" /> {item.time}
-              </p>
+            <div className="flex items-center gap-3">
+              <div className="px-2.5 py-1.5 rounded-xl bg-brand-pink text-brand-pinkDark font-mono text-xs font-bold">
+                {item.time}
+              </div>
+              <div>
+                <p className="text-xs font-bold">{item.title}</p>
+                <span className="text-[10px] text-stone-500 font-medium">{item.category}</span>
+              </div>
             </div>
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => toggleItem(item.id)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition ${
-                  item.enabled ? "bg-brand-green text-brand-greenDark" : "bg-stone-100 text-stone-400"
+                className={`w-11 h-6 rounded-full p-0.5 transition ${
+                  item.enabled ? "bg-brand-greenDark" : "bg-stone-300 dark:bg-stone-700"
                 }`}
               >
-                {item.enabled ? "Açık" : "Kapalı"}
+                <div
+                  className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                    item.enabled ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
               </button>
               <button
+                type="button"
                 onClick={() => deleteItem(item.id)}
-                className="p-1.5 text-stone-400 hover:text-rose-600"
-                title="Sil"
+                className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-xl"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
