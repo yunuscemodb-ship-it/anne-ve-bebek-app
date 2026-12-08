@@ -4,8 +4,105 @@
 
 @layer base {
   body {
-    @apply bg-brand-cream text-brand-ink antialiased selection:bg-brand-pink selection:text-brand-pinkDark;
+    @apply bg-brand-cream text-brand-ink antialiased selection:bg-brand-pink selection:text-brand-pinkDark transition-colors;
   }
+
+  .dark body {
+    @apply bg-stone-950 text-stone-100;
+  }
+}
+
+/* Karanlık Mod Merkezi Okunabilirlik ve Kontrast Kuralları */
+.dark .bg-white,
+.dark .bg-white\/85,
+.dark .bg-white\/95 {
+  background-color: #1c1917 !important; /* Yumuşak koyu taş rengi (stone-900) */
+  color: #f5f5f4 !important;
+}
+
+.dark .bg-brand-cream {
+  background-color: #292524 !important; /* Form giriş alanları ve iç kartlar (stone-800) */
+  color: #f5f5f4 !important;
+}
+
+.dark .bg-brand-beige {
+  background-color: #292524 !important;
+  color: #e7e5e4 !important;
+}
+
+/* Pastel kartların karanlık modda göz yormayan yumuşak tonları */
+.dark .bg-brand-pink {
+  background-color: rgba(219, 39, 119, 0.22) !important;
+  color: #fbcfe8 !important;
+}
+
+.dark .bg-brand-blue,
+.dark .bg-brand-blue\/50,
+.dark .bg-brand-blue\/60 {
+  background-color: rgba(2, 132, 199, 0.22) !important;
+  color: #bae6fd !important;
+}
+
+.dark .bg-brand-green,
+.dark .bg-brand-green\/50 {
+  background-color: rgba(22, 163, 74, 0.22) !important;
+  color: #bbf7d0 !important;
+}
+
+/* Okunmayan koyu metinleri karanlık modda aydınlat */
+.dark .text-brand-ink,
+.dark .text-stone-700,
+.dark .text-stone-600 {
+  color: #f5f5f4 !important;
+}
+
+.dark .text-stone-500,
+.dark .text-stone-400 {
+  color: #a8a29e !important;
+}
+
+.dark .text-brand-pinkDark {
+  color: #f472b6 !important;
+}
+
+.dark .text-brand-blueDark {
+  color: #38bdf8 !important;
+}
+
+.dark .text-brand-greenDark {
+  color: #4ade80 !important;
+}
+
+/* Form kutuları (input, select, textarea) ve kenarlıklar */
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: #292524 !important;
+  color: #fafaf9 !important;
+  border-color: #44403c !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #78716c !important;
+}
+
+.dark .border-brand-beige,
+.dark .border-stone-200 {
+  border-color: #292524 !important;
+}
+
+/* Uyarı ve bilgilendirme kutuları */
+.dark .bg-rose-50 {
+  background-color: rgba(225, 29, 72, 0.18) !important;
+  border-color: rgba(225, 29, 72, 0.4) !important;
+  color: #fecdd3 !important;
+}
+
+.dark .bg-amber-50 {
+  background-color: rgba(217, 119, 6, 0.18) !important;
+  border-color: rgba(217, 119, 6, 0.4) !important;
+  color: #fde68a !important;
 }
 
 .no-scrollbar::-webkit-scrollbar {
