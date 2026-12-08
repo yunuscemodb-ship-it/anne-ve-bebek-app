@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Baby,
   Heart,
@@ -41,11 +41,17 @@ export default function DashboardPage() {
   const [caregivers, setCaregivers] = useState<string[]>([]);
   const [newBabyName, setNewBabyName] = useState("");
   const [newBabyDate, setNewBabyDate] = useState("");
+  const [activeAlert, setActiveAlert] = useState<string | null>(null);
+  const lastTriggeredMinute = useRef<string>("");
 
   useEffect(() => {
     const savedDark = localStorage.getItem("anne_bebek_dark") === "true";
     setDarkMode(savedDark);
     if (savedDark) document.documentElement.classList.add("dark");
+
+    if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/anne-ve-bebek-app/sw.js").catch(() => {});
+    }
 
     const savedCaregivers = localStorage.getItem("anne_bebek_caregivers");
     if (savedCaregivers) setCaregivers(JSON.parse(savedCaregivers));
@@ -60,6 +66,7 @@ export default function DashboardPage() {
         medications: [],
         doctorNotes: [],
         memories: [],
+        reminders: [],
         ...parsed,
       });
     } else {
@@ -84,9 +91,64 @@ export default function DashboardPage() {
         medications: [],
         doctorNotes: [],
         memories: [],
+        reminders: [],
       });
     }
   }, []);
+
+  // Global Akıllı Hatırlatıcı Zamanlayıcısı (Tüm Sekmelerde Aktif)
+  useEffect(() => {
+    if (!state?.isAuthenticated) return;
+
+    const checkReminders = async () => {
+      const now = new Date();
+      const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      if (lastTriggeredMinute.current === currentHHMM) return;
+
+      const list = state.reminders || [];
+      const due = list.find((r) => r.enabled && r.time === currentHHMM);
+      if (!due) return;
+
+      lastTriggeredMinute.current = currentHHMM;
+      setActiveAlert(`${due.time} — ${due.title}`);
+
+      // Yumuşak zil sesi
+      try {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.9);
+      } catch {}
+
+      // Sistem / Service Worker bildirimi
+      if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+        try {
+          const reg = await navigator.serviceWorker?.ready;
+          if (reg) {
+            await reg.showNotification(`Anne & Bebek (${due.category}) 🌸`, {
+              body: `${due.time} - ${due.title}`,
+              icon: "/anne-ve-bebek-app/icon-192.png",
+              tag: `rem-${due.id}`,
+            });
+            return;
+          }
+        } catch {}
+        new Notification(`Anne & Bebek 🌸`, { body: `${due.time} - ${due.title}` });
+      }
+    };
+
+    const timer = setInterval(checkReminders, 10000);
+    return () => clearInterval(timer);
+  }, [state]);
 
   const toggleDarkMode = () => {
     const next = !darkMode;
@@ -225,10 +287,16 @@ export default function DashboardPage() {
 
   const waterPercent = Math.min(100, Math.round((state.mother.waterConsumedMl / state.mother.waterGoalMl) * 100));
 
+  // Sıradaki aktif hatırlatıcıyı bul
+  const nowHHMM = `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`;
+  const upcomingReminder = (state.reminders || [])
+    .filter((r) => r.enabled && r.time >= nowHHMM)
+    .sort((a, b) => a.time.localeCompare(b.time))[0];
+
   return (
-    <div className="min-h-screen bg-brand-cream dark:bg-stone-950 text-brand-ink dark:text-stone-100 transition-colors">
-      {/* Modern Cam Efektli Üst Bar */}
-      <header className="px-5 pt-5 pb-4 bg-white/80 dark:bg-stone-900/85 backdrop-blur-xl border-b border-brand-beige/80 dark:border-stone-800 sticky top-0 z-20">
+    <div className="min-h-screen bg-transparent text-brand-ink dark:text-stone-100 transition-colors">
+      {/* Cam Efektli Üst Bar */}
+      <header className="px-5 pt-5 pb-4 bg-white/70 dark:bg-stone-900/70 backdrop-blur-2xl border-b border-white/60 dark:border-stone-800 sticky top-0 z-20">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[11px] font-medium text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
@@ -266,6 +334,22 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
+
+        {/* Saati Gelen Hatırlatıcı Üst Uyarı Bandı */}
+        {activeAlert && (
+          <div className="mt-3 p-3 rounded-2xl bg-brand-pinkDark text-white text-xs font-bold flex items-center justify-between shadow-md animate-pulse">
+            <div className="flex items-center gap-2">
+              <Bell className="w-4 h-4 shrink-0" />
+              <span>Hatırlatıcı Zamanı: {activeAlert}</span>
+            </div>
+            <button
+              onClick={() => setActiveAlert(null)}
+              className="px-2 py-0.5 rounded-lg bg-white/20 text-[11px]"
+            >
+              Tamam
+            </button>
+          </div>
+        )}
 
         {showCaregiverModal && (
           <div className="mt-3 p-3.5 rounded-2xl bg-brand-pink/50 dark:bg-stone-800 border border-brand-beige dark:border-stone-700 space-y-2">
@@ -375,6 +459,27 @@ export default function DashboardPage() {
                 </div>
               </div>
             </div>
+
+            {/* Sıradaki Hatırlatıcı Özet Şeridi */}
+            {upcomingReminder && (
+              <div
+                onClick={() => setActiveTab("reminders")}
+                className="p-3.5 rounded-3xl bg-white border border-brand-beige shadow-soft flex items-center justify-between cursor-pointer active:scale-[0.99] transition"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-2xl bg-brand-pink text-brand-pinkDark">
+                    <Bell className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-stone-500 font-medium">Sıradaki Hatırlatıcı</p>
+                    <p className="text-xs font-bold">{upcomingReminder.title}</p>
+                  </div>
+                </div>
+                <span className="px-3 py-1 rounded-xl bg-brand-pink text-brand-pinkDark font-mono text-xs font-bold">
+                  {upcomingReminder.time}
+                </span>
+              </div>
+            )}
 
             {/* Canlı Emzirme ve Uyku Kronometresi */}
             <LiveTimerCard
@@ -509,15 +614,17 @@ export default function DashboardPage() {
           <MotherModule state={state} daysPostpartum={daysOld + 1} updateState={updateState} />
         )}
 
-        {activeTab === "reminders" && <RemindersModule />}
+        {activeTab === "reminders" && (
+          <RemindersModule state={state} updateState={updateState} />
+        )}
 
         {activeTab === "reports" && activeBaby && (
           <ReportsModule state={state} activeBaby={activeBaby} onResetAll={resetAllData} />
         )}
       </main>
 
-      {/* Modern Yüzen Alt Navigasyon Çubuğu */}
-      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/90 dark:bg-stone-900/90 backdrop-blur-xl border-t border-brand-beige/80 dark:border-stone-800 px-3 py-2 flex items-center justify-around z-30">
+      {/* Cam Efektli Alt Navigasyon Çubuğu */}
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/70 dark:bg-stone-900/70 backdrop-blur-2xl border-t border-white/60 dark:border-stone-800 px-3 py-2 flex items-center justify-around z-30">
         {[
           { id: "home", label: "Özet", icon: Home, activeColor: "text-brand-pinkDark bg-brand-pink/50" },
           { id: "baby", label: "Bebek", icon: Baby, activeColor: "text-brand-blueDark bg-brand-blue/50" },
