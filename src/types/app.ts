@@ -56,6 +56,22 @@ export interface GrowthLog {
   headCm?: number;
 }
 
+export interface MilestoneLog {
+  id: string;
+  babyId: string;
+  title: string;
+  date: string;
+}
+
+export interface MedicationLog {
+  id: string;
+  babyId: string;
+  name: string;
+  dosage: string;
+  time?: string;
+  date?: string;
+}
+
 export interface DoctorNote {
   id: string;
   babyId: string;
@@ -82,10 +98,10 @@ export interface AppState {
   feedings: FeedingLog[];
   sleeps: SleepLog[];
   diapers: DiaperLog[];
-  completedVaccines: Record<string, boolean>;
+  completedVaccines: Record<string, string[]>;
   growthLogs: GrowthLog[];
-  milestones: string[];
-  medications: string[];
+  milestones: MilestoneLog[];
+  medications: MedicationLog[];
   doctorNotes?: DoctorNote[];
   memories?: MemoryItem[];
 }
