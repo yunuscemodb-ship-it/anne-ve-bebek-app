@@ -17,7 +17,7 @@ import {
   CalendarHeart,
   LogOut,
   Users,
-  CloudCheck,
+  Cloud,
 } from "lucide-react";
 import AuthScreen from "@/components/AuthScreen";
 import BabyModule from "@/components/BabyModule";
