@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Stethoscope, Camera, Plus, Trash2 } from "lucide-react";
+import { FileText, Sparkles, Plus, Trash2 } from "lucide-react";
 import { AppState, BabyProfile, DoctorNote, MemoryItem } from "@/types/app";
 
 interface Props {
@@ -73,7 +73,7 @@ export default function MemoriesAndDoctorCard({ state, activeBaby, updateState }
               : "text-stone-500"
           }`}
         >
-          <Stethoscope className="w-3.5 h-3.5" /> Doktor Notları
+          <FileText className="w-3.5 h-3.5" /> Doktor Notları
         </button>
         <button
           onClick={() => setSubTab("memory")}
@@ -83,7 +83,7 @@ export default function MemoriesAndDoctorCard({ state, activeBaby, updateState }
               : "text-stone-500"
           }`}
         >
-          <Camera className="w-3.5 h-3.5" /> Anı Günlüğü
+          <Sparkles className="w-3.5 h-3.5" /> Anı Günlüğü
         </button>
       </div>
 
