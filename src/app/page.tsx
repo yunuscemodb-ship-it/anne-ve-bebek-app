@@ -114,22 +114,7 @@ export default function DashboardPage() {
       setActiveAlert(`${due.time} — ${due.title}`);
 
       // Yumuşak zil sesi
-      try {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3);
-        gain.gain.setValueAtTime(0.15, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.9);
-      } catch {}
-
+      playNotificationSound(state.notificationSound);
       // Sistem / Service Worker bildirimi
       if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
         try {
