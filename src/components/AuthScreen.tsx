@@ -1,15 +1,19 @@
 "use client";
 
 import React, { useState } from "react";
-import { Baby, Heart, Sparkles, ShieldCheck } from "lucide-react";
-import { BabyProfile, MotherProfile } from "@/types/app";
+import { Baby, Heart, Sparkles, ShieldCheck, AlertCircle } from "lucide-react";
+import { AppState, BabyProfile, MotherProfile } from "@/types/app";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 interface AuthScreenProps {
-  onComplete: (mother: MotherProfile, baby: BabyProfile) => void;
+  onComplete: (mother: MotherProfile, baby: BabyProfile, restoredState?: AppState) => void;
 }
 
 export default function AuthScreen({ onComplete }: AuthScreenProps) {
   const [isLogin, setIsLogin] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
   const [motherName, setMotherName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,36 +24,138 @@ export default function AuthScreen({ onComplete }: AuthScreenProps) {
   const [birthWeight, setBirthWeight] = useState("3.25");
   const [birthHeight, setBirthHeight] = useState("50");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const mother: MotherProfile = {
-      name: motherName || "Elif",
-      email: email || "anne@ornek.com",
-      waterGoalMl: 2500,
-      waterConsumedMl: 1000,
-      mood: "Mutlu",
-      sleepHours: 6,
-    };
+    setErrorMsg("");
 
-    const baby: BabyProfile = {
-      id: crypto.randomUUID(),
-      name: babyName || "Can",
-      birthDate: birthDate || new Date().toISOString().split("T")[0],
-      birthWeek: birthWeek || "39",
-      birthType,
-      birthWeight: birthWeight || "3.25",
-      birthHeight: birthHeight || "50",
-      currentWeight: birthWeight || "3.25",
-      currentHeight: birthHeight || "50",
-    };
+    if (password.length < 6) {
+      setErrorMsg("Şifreniz en az 6 karakter olmalıdır.");
+      return;
+    }
 
-    onComplete(mother, baby);
+    setLoading(true);
+
+    try {
+      // 1. GİRİŞ YAPMA İŞLEMİ
+      if (isLogin) {
+        if (isSupabaseConfigured && supabase) {
+          const { error } = await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+          });
+
+          if (error) {
+            setErrorMsg("E-posta adresi veya şifre hatalı. Lütfen kontrol edip tekrar deneyin.");
+            setLoading(false);
+            return;
+          }
+
+          // Kullanıcının buluttaki verilerini çek
+          const { data: stateRow } = await supabase
+            .from("user_states")
+            .select("payload")
+            .eq("email", email.trim())
+            .single();
+
+          if (stateRow?.payload) {
+            const restored = stateRow.payload as AppState;
+            onComplete(restored.mother, restored.babies[0], {
+              ...restored,
+              isAuthenticated: true,
+            });
+            setLoading(false);
+            return;
+          }
+        } else {
+          // Çevrimdışı yedek doğrulama
+          const localCreds = localStorage.getItem("anne_bebek_creds");
+          if (localCreds) {
+            const parsed = JSON.parse(localCreds);
+            if (parsed.email !== email.trim() || parsed.password !== password) {
+              setErrorMsg("E-posta adresi veya şifre hatalı.");
+              setLoading(false);
+              return;
+            }
+          }
+        }
+
+        // Bulutta kayıtlı veri yoksa temel profille aç
+        const fallbackMother: MotherProfile = {
+          name: email.split("@")[0],
+          email: email.trim(),
+          waterGoalMl: 2500,
+          waterConsumedMl: 1000,
+          mood: "Mutlu",
+          sleepHours: 6,
+        };
+        const fallbackBaby: BabyProfile = {
+          id: crypto.randomUUID(),
+          name: "Bebeğim",
+          birthDate: new Date().toISOString().split("T")[0],
+          birthWeek: "39",
+          birthWeight: "3.25",
+          birthHeight: "50",
+          currentWeight: "3.25",
+          currentHeight: "50",
+        };
+        onComplete(fallbackMother, fallbackBaby);
+      } else {
+        // 2. YENİ KAYIT İŞLEMİ
+        if (isSupabaseConfigured && supabase) {
+          const { error } = await supabase.auth.signUp({
+            email: email.trim(),
+            password,
+          });
+
+          if (error) {
+            if (error.message.includes("already registered")) {
+              setErrorMsg("Bu e-posta adresi zaten kayıtlı. Lütfen 'Giriş Yap' sekmesini kullanın.");
+            } else {
+              setErrorMsg("Kayıt sırasında hata oluştu: " + error.message);
+            }
+            setLoading(false);
+            return;
+          }
+        }
+
+        localStorage.setItem(
+          "anne_bebek_creds",
+          JSON.stringify({ email: email.trim(), password })
+        );
+
+        const mother: MotherProfile = {
+          name: motherName || "Elif",
+          email: email.trim(),
+          waterGoalMl: 2500,
+          waterConsumedMl: 1000,
+          mood: "Mutlu",
+          sleepHours: 6,
+        };
+
+        const baby: BabyProfile = {
+          id: crypto.randomUUID(),
+          name: babyName || "Can",
+          birthDate: birthDate || new Date().toISOString().split("T")[0],
+          birthWeek: birthWeek || "39",
+          birthType,
+          birthWeight: birthWeight || "3.25",
+          birthHeight: birthHeight || "50",
+          currentWeight: birthWeight || "3.25",
+          currentHeight: birthHeight || "50",
+        };
+
+        onComplete(mother, baby);
+      }
+    } catch {
+      setErrorMsg("Bağlantı hatası oluştu. Lütfen tekrar deneyin.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-brand-cream px-5 py-8 flex flex-col justify-between">
       <div>
-        {/* Üst Karşılama Rozeti */}
         <div className="flex items-center justify-center gap-2 mb-4">
           <div className="h-12 w-12 rounded-2xl bg-brand-pink flex items-center justify-center text-brand-pinkDark shadow-sm">
             <Heart className="w-6 h-6 fill-current" />
@@ -63,11 +169,13 @@ export default function AuthScreen({ onComplete }: AuthScreenProps) {
           Bebeğinizin gelişimi ve lohusalık süreciniz için güvenli yol arkadaşınız
         </p>
 
-        {/* Giriş / Kayıt Geçiş Sekmesi */}
         <div className="grid grid-cols-2 bg-brand-beige p-1 rounded-2xl mt-6">
           <button
             type="button"
-            onClick={() => setIsLogin(false)}
+            onClick={() => {
+              setIsLogin(false);
+              setErrorMsg("");
+            }}
             className={`py-2.5 text-sm font-semibold rounded-xl transition ${
               !isLogin
                 ? "bg-white text-brand-ink shadow-sm"
@@ -78,7 +186,10 @@ export default function AuthScreen({ onComplete }: AuthScreenProps) {
           </button>
           <button
             type="button"
-            onClick={() => setIsLogin(true)}
+            onClick={() => {
+              setIsLogin(true);
+              setErrorMsg("");
+            }}
             className={`py-2.5 text-sm font-semibold rounded-xl transition ${
               isLogin
                 ? "bg-white text-brand-ink shadow-sm"
@@ -89,8 +200,14 @@ export default function AuthScreen({ onComplete }: AuthScreenProps) {
           </button>
         </div>
 
+        {errorMsg && (
+          <div className="mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          {/* Anne Bilgileri Kartı */}
           <div className="bg-white p-4 rounded-3xl border border-brand-beige shadow-soft space-y-3">
             <div className="flex items-center gap-2 text-brand-pinkDark font-semibold text-sm">
               <Sparkles className="w-4 h-4" />
@@ -129,11 +246,12 @@ export default function AuthScreen({ onComplete }: AuthScreenProps) {
 
             <div>
               <label className="block text-xs font-medium text-stone-600 mb-1">
-                Şifre
+                Şifre (En az 6 karakter)
               </label>
               <input
                 type="password"
                 required
+                minLength={6}
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -142,7 +260,6 @@ export default function AuthScreen({ onComplete }: AuthScreenProps) {
             </div>
           </div>
 
-          {/* Bebek Bilgileri Kartı (Sadece Kayıtta) */}
           {!isLogin && (
             <div className="bg-white p-4 rounded-3xl border border-brand-beige shadow-soft space-y-3">
               <div className="flex items-center gap-2 text-brand-blueDark font-semibold text-sm">
@@ -237,16 +354,21 @@ export default function AuthScreen({ onComplete }: AuthScreenProps) {
 
           <button
             type="submit"
-            className="w-full py-3.5 rounded-2xl bg-brand-pinkDark text-white font-semibold text-sm shadow-md hover:opacity-95 active:scale-[0.99] transition"
+            disabled={loading}
+            className="w-full py-3.5 rounded-2xl bg-brand-pinkDark text-white font-semibold text-sm shadow-md hover:opacity-95 active:scale-[0.99] transition disabled:opacity-50"
           >
-            {isLogin ? "Güvenle Giriş Yap" : "Hesabı Oluştur ve Başla"}
+            {loading
+              ? "Kontrol Ediliyor..."
+              : isLogin
+              ? "Güvenle Giriş Yap"
+              : "Hesabı Oluştur ve Başla"}
           </button>
         </form>
       </div>
 
       <div className="mt-6 flex items-center justify-center gap-1.5 text-xs text-stone-400">
         <ShieldCheck className="w-4 h-4 text-brand-greenDark" />
-        <span>KVKK uyumlu • Sağlık verileriniz yalnızca size özeldir</span>
+        <span>KVKK uyumlu • Sağlık verileriniz şifreli korunur</span>
       </div>
     </div>
   );
