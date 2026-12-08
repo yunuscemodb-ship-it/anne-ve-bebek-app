@@ -118,17 +118,21 @@ export default function DashboardPage() {
 
   if (!state) return null;
 
-  if (!state.isAuthenticated) {
+if (!state.isAuthenticated) {
     return (
       <AuthScreen
-        onComplete={(mother: MotherProfile, baby: BabyProfile) => {
-          updateState({
-            ...state,
-            isAuthenticated: true,
-            mother,
-            babies: [baby],
-            activeBabyId: baby.id,
-          });
+        onComplete={(mother: MotherProfile, baby: BabyProfile, restoredState?: AppState) => {
+          if (restoredState) {
+            updateState(restoredState);
+          } else {
+            updateState({
+              ...state,
+              isAuthenticated: true,
+              mother,
+              babies: [baby],
+              activeBabyId: baby.id,
+            });
+          }
         }}
       />
     );
