@@ -105,6 +105,17 @@
   color: #fde68a !important;
 }
 
+/* Gradyan (Renk Geçişli) Kartların Karanlık Mod Uyumu */
+.dark .bg-gradient-to-r,
+.dark .bg-gradient-to-br {
+  background-image: linear-gradient(135deg, rgba(219, 39, 119, 0.22), #1c1917, rgba(2, 132, 199, 0.22)) !important;
+  border-color: #292524 !important;
+}
+
+.dark .bg-gradient-to-r h3,
+.dark .bg-gradient-to-br h2 {
+  color: #fafaf9 !important;
+}
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
