@@ -5,32 +5,75 @@
 @layer base {
   body {
     @apply bg-brand-cream text-brand-ink antialiased selection:bg-brand-pink selection:text-brand-pinkDark transition-colors;
+    /* Cam efektinin arkasında derinlik verecek yumuşak pastel ışık hüzmeleri */
+    background-image: 
+      radial-gradient(at 10% 15%, rgba(251, 207, 232, 0.45) 0px, transparent 50%),
+      radial-gradient(at 90% 25%, rgba(186, 230, 253, 0.45) 0px, transparent 50%),
+      radial-gradient(at 50% 85%, rgba(187, 247, 208, 0.35) 0px, transparent 55%);
+    background-attachment: fixed;
   }
 
   .dark body {
     @apply bg-stone-950 text-stone-100;
+    background-image: 
+      radial-gradient(at 15% 15%, rgba(219, 39, 119, 0.16) 0px, transparent 50%),
+      radial-gradient(at 85% 30%, rgba(2, 132, 199, 0.16) 0px, transparent 50%),
+      radial-gradient(at 50% 85%, rgba(22, 163, 74, 0.12) 0px, transparent 55%);
+    background-attachment: fixed;
   }
 }
 
-/* Karanlık Mod Merkezi Okunabilirlik ve Kontrast Kuralları */
-.dark .bg-white,
-.dark .bg-white\/85,
+/* Gerçek Buzlu Cam (Frosted Glass) Yüzeyleri - Aydınlık Mod */
+header.sticky,
+nav.fixed {
+  background-color: rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  border-color: rgba(255, 255, 255, 0.75) !important;
+  box-shadow: 0 8px 32px rgba(28, 25, 23, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+main .bg-white,
+main .bg-white\/85 {
+  background-color: rgba(255, 255, 255, 0.68) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  box-shadow: 0 8px 28px rgba(28, 25, 23, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Gerçek Buzlu Cam (Frosted Glass) Yüzeyleri - Karanlık Mod */
+.dark header.sticky,
+.dark nav.fixed {
+  background-color: rgba(24, 22, 21, 0.62) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+.dark main .bg-white,
+.dark main .bg-white\/85,
 .dark .bg-white\/95 {
-  background-color: #1c1917 !important; /* Yumuşak koyu taş rengi (stone-900) */
+  background-color: rgba(28, 25, 23, 0.58) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
   color: #f5f5f4 !important;
 }
 
 .dark .bg-brand-cream {
-  background-color: #292524 !important; /* Form giriş alanları ve iç kartlar (stone-800) */
+  background-color: rgba(41, 37, 36, 0.65) !important;
   color: #f5f5f4 !important;
 }
 
 .dark .bg-brand-beige {
-  background-color: #292524 !important;
+  background-color: rgba(41, 37, 36, 0.65) !important;
   color: #e7e5e4 !important;
 }
 
-/* Pastel kartların karanlık modda göz yormayan yumuşak tonları */
+/* Pastel kartların karanlık modda cam uyumlu tonları */
 .dark .bg-brand-pink {
   background-color: rgba(219, 39, 119, 0.22) !important;
   color: #fbcfe8 !important;
@@ -49,7 +92,20 @@
   color: #bbf7d0 !important;
 }
 
-/* Okunmayan koyu metinleri karanlık modda aydınlat */
+/* Gradyan Kartların Cam ve Karanlık Mod Uyumu */
+.dark .bg-gradient-to-r,
+.dark .bg-gradient-to-br {
+  background-image: linear-gradient(135deg, rgba(219, 39, 119, 0.24), rgba(28, 25, 23, 0.65), rgba(2, 132, 199, 0.24)) !important;
+  backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.dark .bg-gradient-to-r h3,
+.dark .bg-gradient-to-br h2 {
+  color: #fafaf9 !important;
+}
+
+/* Okunabilirlik ve Kontrast Kuralları */
 .dark .text-brand-ink,
 .dark .text-stone-700,
 .dark .text-stone-600 {
@@ -73,13 +129,13 @@
   color: #4ade80 !important;
 }
 
-/* Form kutuları (input, select, textarea) ve kenarlıklar */
+/* Form kutuları ve kenarlıklar */
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: #292524 !important;
+  background-color: rgba(41, 37, 36, 0.75) !important;
   color: #fafaf9 !important;
-  border-color: #44403c !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 .dark input::placeholder,
@@ -89,33 +145,22 @@
 
 .dark .border-brand-beige,
 .dark .border-stone-200 {
-  border-color: #292524 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-/* Uyarı ve bilgilendirme kutuları */
+/* Uyarı kutuları */
 .dark .bg-rose-50 {
-  background-color: rgba(225, 29, 72, 0.18) !important;
+  background-color: rgba(225, 29, 72, 0.2) !important;
   border-color: rgba(225, 29, 72, 0.4) !important;
   color: #fecdd3 !important;
 }
 
 .dark .bg-amber-50 {
-  background-color: rgba(217, 119, 6, 0.18) !important;
+  background-color: rgba(217, 119, 6, 0.2) !important;
   border-color: rgba(217, 119, 6, 0.4) !important;
   color: #fde68a !important;
 }
 
-/* Gradyan (Renk Geçişli) Kartların Karanlık Mod Uyumu */
-.dark .bg-gradient-to-r,
-.dark .bg-gradient-to-br {
-  background-image: linear-gradient(135deg, rgba(219, 39, 119, 0.22), #1c1917, rgba(2, 132, 199, 0.22)) !important;
-  border-color: #292524 !important;
-}
-
-.dark .bg-gradient-to-r h3,
-.dark .bg-gradient-to-br h2 {
-  color: #fafaf9 !important;
-}
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
