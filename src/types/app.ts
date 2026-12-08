@@ -59,17 +59,21 @@ export interface GrowthLog {
 export interface MilestoneLog {
   id: string;
   babyId: string;
-  title: string;
+  title?: string;
+  note?: string;
   date: string;
+  [key: string]: any;
 }
 
 export interface MedicationLog {
   id: string;
   babyId: string;
   name: string;
-  dosage: string;
+  dosage?: string;
+  dose?: string;
   time?: string;
   date?: string;
+  [key: string]: any;
 }
 
 export interface DoctorNote {
