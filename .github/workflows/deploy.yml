@@ -27,6 +27,9 @@ jobs:
       - name: Paketleri Yükle
         run: npm install
       - name: Uygulamayı Derle
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: npm run build
       - name: Sayfa Dosyalarını Hazırla
         uses: actions/upload-pages-artifact@v3
