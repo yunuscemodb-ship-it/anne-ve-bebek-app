@@ -17,6 +17,8 @@ import {
   LogOut,
 } from "lucide-react";
 import AuthScreen from "@/components/AuthScreen";
+import BabyModule from "@/components/BabyModule";
+import MotherModule from "@/components/MotherModule";
 import { AppState, BabyProfile, MotherProfile } from "@/types/app";
 
 const STORAGE_KEY = "anne_bebek_app_v1";
@@ -31,7 +33,14 @@ export default function DashboardPage() {
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      setState(JSON.parse(saved));
+      const parsed = JSON.parse(saved);
+      setState({
+        completedVaccines: {},
+        growthLogs: [],
+        milestones: [],
+        medications: [],
+        ...parsed,
+      });
     } else {
       setState({
         isAuthenticated: false,
@@ -48,6 +57,10 @@ export default function DashboardPage() {
         feedings: [],
         sleeps: [],
         diapers: [],
+        completedVaccines: {},
+        growthLogs: [],
+        milestones: [],
+        medications: [],
       });
     }
   }, []);
@@ -81,18 +94,15 @@ export default function DashboardPage() {
   const calculateDaysOld = (dateStr: string) => {
     const birth = new Date(dateStr);
     const today = new Date();
-    const diff = Math.max(0, Math.floor((today.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24)));
-    return diff;
+    return Math.max(0, Math.floor((today.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24)));
   };
 
   const daysOld = activeBaby ? calculateDaysOld(activeBaby.birthDate) : 0;
   const babyFeedings = state.feedings.filter((f) => f.babyId === activeBaby?.id);
   const babySleeps = state.sleeps.filter((s) => s.babyId === activeBaby?.id);
   const babyDiapers = state.diapers.filter((d) => d.babyId === activeBaby?.id);
-
   const totalSleepMinutes = babySleeps.reduce((acc, s) => acc + s.durationMinutes, 0);
 
-  // Hızlı Kayıt Fonksiyonları
   const addQuickFeeding = (type: "Anne Sütü (Sağ)" | "Anne Sütü (Sol)" | "Biberon Mama", detail: string) => {
     if (!activeBaby) return;
     const now = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
@@ -122,20 +132,7 @@ export default function DashboardPage() {
     const now = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
     updateState({
       ...state,
-      diapers: [
-        { id: crypto.randomUUID(), babyId: activeBaby.id, type, time: now },
-        ...state.diapers,
-      ],
-    });
-  };
-
-  const addWater = (ml: number) => {
-    updateState({
-      ...state,
-      mother: {
-        ...state.mother,
-        waterConsumedMl: state.mother.waterConsumedMl + ml,
-      },
+      diapers: [{ id: crypto.randomUUID(), babyId: activeBaby.id, type, time: now }, ...state.diapers],
     });
   };
 
@@ -164,7 +161,6 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-brand-cream text-brand-ink">
-      {/* Üst Başlık ve Çoklu Bebek Seçici */}
       <header className="px-5 pt-6 pb-4 bg-white/80 backdrop-blur-md border-b border-brand-beige sticky top-0 z-20">
         <div className="flex items-center justify-between">
           <div>
@@ -180,7 +176,6 @@ export default function DashboardPage() {
           </button>
         </div>
 
-        {/* Bebek Sekmeleri (Çoklu Bebek Desteği) */}
         <div className="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar">
           {state.babies.map((baby) => (
             <button
@@ -230,11 +225,9 @@ export default function DashboardPage() {
         )}
       </header>
 
-      {/* ANA DASHBOARD İÇERİĞİ */}
       <main className="p-5 space-y-5">
         {activeTab === "home" && activeBaby && (
           <>
-            {/* Bebek Özet Kartı */}
             <div className="p-5 rounded-4xl bg-gradient-to-br from-brand-blue via-white to-brand-pink border border-brand-beige shadow-soft">
               <div className="flex items-center justify-between">
                 <div>
@@ -267,7 +260,6 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Bebek Günlük Durum Kartları */}
             <div>
               <h3 className="text-sm font-bold text-stone-700 mb-2.5">Bebeğin Bugünkü Özeti</h3>
               <div className="grid grid-cols-3 gap-2.5">
@@ -291,7 +283,6 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Hızlı İşlem Butonları */}
             <div className="bg-white p-4 rounded-3xl border border-brand-beige shadow-soft space-y-3">
               <h3 className="text-sm font-bold text-stone-700">Tek Dokunuşla Hızlı Kayıt</h3>
               <div className="grid grid-cols-2 gap-2">
@@ -322,7 +313,6 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Anne Durum Özeti */}
             <div className="bg-white p-4 rounded-3xl border border-brand-beige shadow-soft space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-stone-700">Annenin Bugünkü Durumu</h3>
@@ -331,7 +321,6 @@ export default function DashboardPage() {
                 </span>
               </div>
 
-              {/* Su Tüketimi */}
               <div className="p-3.5 rounded-2xl bg-brand-blue/50 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <Droplets className="w-5 h-5 text-brand-blueDark" />
@@ -343,20 +332,24 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <button
-                  onClick={() => addWater(250)}
+                  onClick={() =>
+                    updateState({
+                      ...state,
+                      mother: { ...state.mother, waterConsumedMl: state.mother.waterConsumedMl + 250 },
+                    })
+                  }
                   className="px-3 py-2 rounded-xl bg-brand-blueDark text-white text-xs font-bold shadow-sm"
                 >
                   +250 ml
                 </button>
               </div>
 
-              {/* Yaklaşan Aşı Bilgilendirmesi */}
               <div className="p-3.5 rounded-2xl bg-brand-beige flex items-center gap-3">
                 <CalendarHeart className="w-5 h-5 text-brand-pinkDark shrink-0" />
                 <div>
                   <p className="text-xs font-bold">T.C. Sağlık Bakanlığı Aşı Takvimi</p>
                   <p className="text-[11px] text-stone-600">
-                    1. Ay sonu Hepatit B (2. Doz) kontrolünü aile hekiminizle planlayınız.
+                    Tüm aşıları görüntülemek ve işaretlemek için alttaki <strong>Bebek &gt; Aşılar</strong> sekmesine geçin.
                   </p>
                 </div>
               </div>
@@ -364,22 +357,26 @@ export default function DashboardPage() {
           </>
         )}
 
-        {activeTab !== "home" && (
+        {activeTab === "baby" && activeBaby && (
+          <BabyModule state={state} activeBaby={activeBaby} updateState={updateState} />
+        )}
+
+        {activeTab === "mother" && (
+          <MotherModule state={state} daysPostpartum={daysOld + 1} updateState={updateState} />
+        )}
+
+        {(activeTab === "reminders" || activeTab === "reports") && (
           <div className="bg-white p-6 rounded-3xl border border-brand-beige text-center space-y-2">
             <p className="text-sm font-bold text-brand-pinkDark">
-              {activeTab === "baby" && "Detaylı Bebek Takip Modülü"}
-              {activeTab === "mother" && "Anne & Lohusalık Takip Modülü"}
-              {activeTab === "reminders" && "Akıllı Hatırlatıcılar"}
-              {activeTab === "reports" && "Haftalık & Aylık Grafikler"}
+              {activeTab === "reminders" ? "Akıllı Hatırlatıcılar" : "Haftalık & Aylık Raporlar"}
             </p>
             <p className="text-xs text-stone-500">
-              Bu sekmelerin detaylı bileşenlerini bir sonraki adımda GitHub depona ekleyeceğiz!
+              Bir sonraki adımda bu sekmeyi ve canlı yayın (Vercel) kurulumunu tamamlayacağız.
             </p>
           </div>
         )}
       </main>
 
-      {/* ALT NAVİGASYON MENÜSÜ */}
       <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-brand-beige px-3 py-2.5 flex items-center justify-around z-30">
         <button
           onClick={() => setActiveTab("home")}
