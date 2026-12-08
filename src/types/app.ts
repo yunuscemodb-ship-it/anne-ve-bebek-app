@@ -117,4 +117,5 @@ export interface AppState {
   doctorNotes?: DoctorNote[];
   memories?: MemoryItem[];
   reminders?: ReminderItem[];
+  notificationSound?: string;
 }
