@@ -25,7 +25,7 @@ export interface MotherProfile {
 export interface FeedingLog {
   id: string;
   babyId: string;
-  type: "Anne Sütü (Sağ)" | "Anne Sütü (Sol)" | "Biberon Mama";
+  type: "Anne Sütü (Sağ)" | "Anne Sütü (Sol)" | "Biberon Mama" | "Ek Gıda" | string;
   amountOrDuration: string;
   time: string;
 }
@@ -33,7 +33,7 @@ export interface FeedingLog {
 export interface SleepLog {
   id: string;
   babyId: string;
-  period: "Gündüz" | "Gece";
+  period: "Gündüz" | "Gece" | string;
   durationMinutes: number;
   time: string;
 }
@@ -41,7 +41,7 @@ export interface SleepLog {
 export interface DiaperLog {
   id: string;
   babyId: string;
-  type: "Islak" | "Kirli";
+  type: "Islak" | "Kirli" | "İkisi Birden" | string;
   time: string;
 }
 
