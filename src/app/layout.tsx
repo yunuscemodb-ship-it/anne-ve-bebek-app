@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   description:
     "Yenidoğan beslenme, uyku, bez, aşı takvimi ve lohusalık süreci için anne-bebek takip uygulaması.",
   manifest: "/anne-ve-bebek-app/manifest.json",
+  icons: {
+    icon: "/anne-ve-bebek-app/icon-192.png",
+    apple: "/anne-ve-bebek-app/icon-192.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
