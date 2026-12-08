@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Play, Pause, CheckCircle2, RotateCcw, Timer } from "lucide-react";
+import { Play, Pause, Check, RotateCcw, Clock } from "lucide-react";
 
 interface LiveTimerCardProps {
   onSaveFeeding: (side: "Anne Sütü (Sol)" | "Anne Sütü (Sağ)", minutes: number) => void;
@@ -41,7 +41,7 @@ export default function LiveTimerCard({ onSaveFeeding, onSaveSleep }: LiveTimerC
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-xl bg-brand-pink text-brand-pinkDark">
-            <Timer className="w-4 h-4" />
+            <Clock className="w-4 h-4" />
           </div>
           <span className="text-sm font-bold">Canlı Sayaç</span>
         </div>
@@ -90,7 +90,7 @@ export default function LiveTimerCard({ onSaveFeeding, onSaveSleep }: LiveTimerC
                 onClick={handleComplete}
                 className="px-3 py-2 rounded-xl bg-brand-greenDark text-white text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95"
               >
-                <CheckCircle2 className="w-3.5 h-3.5" /> Kaydet
+                <Check className="w-3.5 h-3.5" /> Kaydet
               </button>
               <button
                 onClick={() => { setRunning(false); setSeconds(0); }}
